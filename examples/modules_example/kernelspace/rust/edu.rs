@@ -88,6 +88,29 @@ const EDU_IOCTLS: [drm::ioctl::DrmIoctlDescriptor; 1] = [drm::ioctl::DrmIoctlDes
     name: c"EDU_CREATE_OBJ".as_ptr().cast(),
 }];
 
+#[repr(C)]
+struct EduCreateObj {
+    handle: u32,
+    pad: u32,
+    size: u64,
+}
+
+#[repr(C)]
+struct EduMmapOffset {
+    handle: u32,
+    pad: u32,
+    offset: u64,
+}
+
+const DRM_IOCTL_EDU_CREATE_OBJ: u32 = kernel::ioctl::_IOWR::<EduCreateObj>(
+    kernel::uapi::DRM_IOCTL_BASE as u32,
+    kernel::uapi::DRM_COMMAND_BASE,
+);
+const DRM_IOCTL_EDU_MMAP_OFFSET: u32 = kernel::ioctl::_IOWR::<EduMmapOffset>(
+    kernel::uapi::DRM_IOCTL_BASE as u32,
+    kernel::uapi::DRM_COMMAND_BASE + 1,
+);
+
 impl drm::gem::DriverObject for EduObject {
     type Driver = EduDriverData;
     type Args = ();
@@ -184,9 +207,14 @@ impl drm::Driver for EduDriverData {
     type ParentDevice<Ctx: device::DeviceContext> = pci::Device<Ctx>;
     type File = EduClient<'static>;
 
-    const IOCTLS: &'static [drm::ioctl::DrmIoctlDescriptor] = &EDU_IOCTLS;
+    //const IOCTLS: &'static [drm::ioctl::DrmIoctlDescriptor] = &EDU_IOCTLS;
     const INFO: drm::DriverInfo = DR;
     const FEAT_ACCEL: bool = true;
+
+    crate::declare_drm_ioctls! {
+        (EDU_CREATE_OBJ, EduCreateObj, 0, create_obj_safe),
+        (EDU_MMAP_OFFSET, EduMmapOffset, 0, mmap_offset_safe),
+    }
 }
 
 unsafe extern "C" fn create_obj(
@@ -217,6 +245,37 @@ unsafe extern "C" fn create_obj(
         }
         Err(e) => e.to_errno(),
     }
+}
+
+fn create_obj_safe(
+    dev: &drm::Device<EduDriverData, drm::Registered>,
+    _reg_data: &(),
+    data: &mut EduCreateObj,
+    file: &drm::File<EduClient<'static>>,
+) -> Result<u32> {
+    use kernel::drm::gem::BaseObject;
+
+    let obj = drm::gem::Object::<EduObject>::new(dev, data.size.try_into()?, ())?;
+    // Free the EduClient DriverFile::open stored; the GEM open replaces it
+    let raw_file = file as *const _ as *mut bindings::drm_file;
+    unsafe { KBox::from_raw((*raw_file).driver_priv as *mut EduClient<'_>) };
+
+    // The handle holds a reference so the object outlives this function
+    data.handle = obj.create_handle(file)?;
+    Ok(0)
+}
+
+fn mmap_offset_safe(
+    _dev: &drm::Device<EduDriverData, drm::Registered>,
+    _reg_data: &(),
+    data: &mut EduMmapOffset,
+    file: &drm::File<EduClient<'static>>,
+) -> Result<u32> {
+    use kernel::drm::gem::BaseObject;
+
+    let obj = drm::gem::Object::<EduObject>::lookup_handle(file, data.handle)?;
+    data.offset = obj.create_mmap_offset()?;
+    Ok(0)
 }
 
 module_pci_driver! {
