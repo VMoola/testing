@@ -24,6 +24,8 @@ use kernel::{
     drm,
 };
 
+mod  drm_ioctl;
+
 // Define a bunch of registers, similar to C includes
 mod registers;
 
