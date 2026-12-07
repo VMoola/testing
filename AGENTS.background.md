@@ -1,0 +1,15 @@
+# Background work
+
+Paths are relative to the root of this repo.
+
+- Background work never touches dev/, dev_module/ or kernel/compiled. It runs in a slot: agents/slot<n>/ holds git worktrees of dev/ (agents/slot<n>/dev) and dev_module/ (agents/slot<n>/dev_module) and builds into agents/slot<n>/build. Slots persist and are reused, so their builds stay incremental. On a Mac host, slots live in the lima VM's copy of this repo. A slot's logs go to agents/slot<n>/logs/.
+- Background work doesn't use bringup or bringup_mac, which build dev/ and dev_module/.
+- The session that starts background work claims its slot (`mkdir agents/slot<n>.lock`), creates agents/slot<n>/logs/ if missing, copies kernel/compiled/.config to agents/slot<n>/build/.config, tells the background session which slot to use, and removes the lock when that session exits.
+- Test committed changes only: check the commit out in the slot's worktrees.
+- Call the repo's scripts by their path in the repo (examples/example_scripts/…), not by name from the PATH.
+- Build in a slot: from agents/slot<n>/dev, `../../../examples/example_scripts/kernel/build_script -o ../agents/slot<n>/build -f olddefconfig`, `../../../examples/example_scripts/kernel/build_script -o ../agents/slot<n>/build`, then `../../../examples/example_scripts/kernel/build_script -o ../agents/slot<n>/build -f modules` (every build_script call in a slot passes exactly `-o ../agents/slot<n>/build`); the module with `make K=$HOME/testing/agents/slot<n>/build D=$HOME/testing/mkosi.extra/agents-slot<n>` in agents/slot<n>/dev_module. Create mkosi.extra/agents-slot<n> before the slot's first module build.
+- On a Mac host, after building in a slot, copy its kernel and share to the Mac's agents/slot<n>/ as bringup_mac does: in the VM, `examples/example_scripts/kernel/copy_kernel -k ~/testing/agents/slot<n>/build -d ~/testing/agents/slot<n>/barebones` (remove the VM's old barebones first; copy_kernel won't overwrite it), then on the Mac `limactl copy --backend=rsync -r kdev:<vm>/agents/slot<n>/barebones agents/slot<n>/` and `limactl copy --backend=rsync -r kdev:<vm>/mkosi.extra agents/slot<n>/`, plus `kdev:<vm>/mkosi.extra/agents-slot<n>` into agents/slot<n>/mkosi.extra/.
+- Each slot boots its own guest image, agents/slot<n>/image.raw. The session that starts background work creates it when claiming the slot, if it doesn't exist yet, as a clone of images/<arch>.raw (`cp -c` on a Mac, `cp --reflink=auto` on Linux): a background session can't run cp with flags.
+- Boot a slot with `./qemu_test -K <kernel>/arch/<arch>/boot/<image> -b <slot image> -e <share> -I <port>-:22`, on any free port. On a Mac host, <kernel> is agents/slot<n>/barebones and <share> is agents/slot<n>/mkosi.extra; on Linux, they are agents/slot<n>/build and mkosi.extra. <slot image> and <share> must be absolute paths.
+- Before loading a slot's module, compare `sha256sum` of the built .ko, where it was built (in the lima VM on a Mac host), with the guest's copy.
+- Before finishing, kill every background process you started, such as QEMU or a `tail -f` on a log.

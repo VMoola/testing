@@ -17,4 +17,6 @@ Paths are relative to the root of this repo.
 - Run guest commands with examples/example_scripts/host/ssh_qemu.
 - Reboot the guest before the next run if a run left the kernel in a bad state (warnings, leaked objects).
 - Redirect the output of builds and background commands (e.g. bringup, qemu_test) to logs/<name>.log (gitignored), and tell the user the path so they can follow it with `tail -f`.
+- Builds and guest test runs take minutes: run them as background work, e.g. a headless or background agent session, so the user can keep working with you meanwhile. Tell the user when one finishes, with its result, and report its progress from the log when asked.
+- For background work, read AGENTS.background.md first.
 - Reuse the same path for logs and staged builds (modules); only when testing several commits, keep one per commit (<name>-<commit>).
