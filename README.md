@@ -60,3 +60,42 @@ that have minimal package dependencies.
 
 # Reasoning
 Figuring out how to boot a custom kernel on Fedora took me a while - this is so I don't have to remember.
+
+# Working with AI agents
+
+dev/ and dev_module/ are the human developer's. Agents do their
+background work in slots under agents/ (gitignored): persistent
+worktrees of dev/ and dev_module/ that build into their own outputs.
+This way, human work is not impacted, and test artifacts are sourceable.
+The rules agents follow are in AGENTS.md.
+
+```
+testing/
+├── dev/                        # the human developer's
+├── dev_module/                 # the human developer's
+├── image.raw                   # the human developer's guest image
+├── images/
+│   └── aarch64.raw             # base guest image for the arch
+├── agents/
+│   ├── slot1/
+│   │   ├── dev/                # worktree of dev/
+│   │   ├── dev_module/         # worktree of dev_module/
+│   │   ├── build/              # slot1's build output
+│   │   ├── image.raw           # slot1's guest image, cloned from images/
+│   │   └── logs/               # slot1's logs
+│   └── slot1.lock              # held by the session using slot1
+├── kernel/
+│   └── compiled/               # the human developer's build output
+├── logs/                       # AI-assisted testing of the human developer's code
+└── mkosi.extra/
+    └── agents-slot1/           # slot1's modules
+```
+
+- bringup and bringup_mac are shortcuts for human developers, so agents
+call the scripts underneath them instead.
+- On a Mac, slots live in the lima VM; each slot's outputs are copied
+to the Mac's agents/.
+- The vision for images is to have a parent images directory, and each
+slot can copy from that as the source. This is a tradeoff of disk-space
+for time (& tokens), and is currently implemented to optimize for time.
+QEMU locks image.raw, so agents can poll on it if we want to save disk.
