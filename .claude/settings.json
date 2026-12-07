@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(limactl:*)",
+      "Bash(./qemu_test:*)",
+      "Bash(./bringup:*)",
+      "Bash(./bringup_mac:*)",
+      "Bash(examples/*)",
+      "Bash(../../../examples/*)",
+      "Bash(setup_scripts/*)",
+      "Bash(git:*)",
+      "Bash(make:*)",
+      "Bash(sha256sum:*)",
+      "Edit(/agents/*/logs/**)"
+    ]
+  }
+}
