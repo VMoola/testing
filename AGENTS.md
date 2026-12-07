@@ -6,6 +6,7 @@ Paths are relative to the root of this repo.
 - dev/ and dev_module/ are their own git repos (git init dev_module/ if missing, with a .gitignore for kbuild output). Commit code changes there.
 - Loop: `./bringup` builds the kernel, modules and image; `./qemu_test` boots the guest. Both pass flags through to the scripts they call (see -h). `qemu_test -u` replaces the default QEMU args instead of adding to them.
 - On a Mac host, bringup_mac builds the lima VM's copies of the code (dev/, dev_module/, ...), not the Mac's. Start from the VM's copy of whatever you edit, and copy the edited files back into the VM before building.
+- On a Mac host, bringup_mac replaces mkosi.extra/ with the lima VM's copy on every run, so add tests to the VM's mkosi.extra/tests/.
 - After a kernel change that touches the ABI modules link against, delete kernel/compiled/Module.symvers so `oot_module` rebuilds it.
 - Before loading a module, check it is the one just built: mkosi.extra keeps old .ko files, and bringup only rebuilds the module F= names.
 - A second QEMU running at the same time needs its own image and ports.
