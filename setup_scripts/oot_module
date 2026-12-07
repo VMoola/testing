@@ -7,7 +7,7 @@
 TESTING_REPO=~/testing
 MODULE_DIR="dev_module"
 KERNEL_DIR="dev"
-SYMVERS="kernel/compiled/Module.symvers"
+KERNEL_BUILD="compiled"
 
 # Defaults
 SOURCE="examples/modules_example/kernelspace"
@@ -18,8 +18,9 @@ PARAMS=""
 #default is above Arguements. Below is all the options available:
 #s - SOURCE - Directory to copy the module source from
 #p - PARAMS - Parameters passed to the final make (i.e. "help")
+#o - KERNEL_BUILD - Kernel build under kernel/ (as build_script -o)
 
-OPTSTRING="s:p:h"
+OPTSTRING="s:p:o:h"
 
 while getopts ${OPTSTRING} opt; do
 	case ${opt} in
@@ -29,8 +30,11 @@ while getopts ${OPTSTRING} opt; do
 		p)
 			PARAMS=${OPTARG}
 			;;
+		o)
+			KERNEL_BUILD=${OPTARG}
+			;;
 		h)
-			printf "s : SOURCE module source directory\np : Params for make - pass help for details\n"
+			printf "s : SOURCE module source directory\np : Params for make - pass help for details\no : Kernel build under kernel/\n"
 			echo "See file for more details"
 			exit
 			;;
@@ -38,8 +42,8 @@ while getopts ${OPTSTRING} opt; do
 done
 
 # Out-of-tree modules need the Module.symvers from the kernel build
-if [ ! -f "$SYMVERS" ]; then
-	(cd "$KERNEL_DIR" && "$TESTING_REPO/examples/example_scripts/kernel/build_script" -f modules)
+if [ ! -f "kernel/$KERNEL_BUILD/Module.symvers" ]; then
+	(cd "$KERNEL_DIR" && "$TESTING_REPO/examples/example_scripts/kernel/build_script" -o "$KERNEL_BUILD" -f modules)
 fi
 
 if [ ! -d "$MODULE_DIR" ]; then
@@ -49,4 +53,5 @@ fi
 mkdir -p "$SHARE_DIR"
 
 cd "$MODULE_DIR"
-make $PARAMS
+# A K= in PARAMS still overrides this one: make takes the last assignment
+make K="$TESTING_REPO/kernel/$KERNEL_BUILD" $PARAMS
