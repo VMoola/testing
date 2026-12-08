@@ -4,6 +4,7 @@ Paths are relative to the root of this repo.
 
 - Kernel tree dev/, out-of-tree modules dev_module/. Beyond the loop below, read instructions/ first, then setup_scripts/ and examples/example_scripts/ (each script lists its flags with -h).
 - dev/ and dev_module/ are their own git repos (git init dev_module/ if missing, with a .gitignore for kbuild output). Commit code changes there.
+- For code carried in from another repo, such as a driver in dev_module/, first read that repo's docs on testing it. Where they give another way to boot the guest or run commands in it, use that in place of qemu_test or ssh_qemu.
 - Loop: `./bringup` builds the kernel, modules and image; `./qemu_test` boots the guest. Both pass flags through to the scripts they call (see -h). `qemu_test -u` replaces the default QEMU args instead of adding to them.
 - On a Mac host, bringup_mac builds the lima VM's copies of the code (dev/, dev_module/, ...), not the Mac's. Start from the VM's copy of whatever you edit, and copy the edited files back into the VM before building.
 - On a Mac host, bringup_mac replaces mkosi.extra/ with the lima VM's copy on every run, so add tests to the VM's mkosi.extra/tests/.
